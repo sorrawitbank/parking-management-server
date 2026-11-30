@@ -437,7 +437,7 @@ export class AssignmentsService {
 
     const today = toStartOfDayUtc(new Date()).toISOString().slice(0, 10);
 
-    const todayAssignmentSlot =
+    const todayEndedAssignmentSlot =
       await this.db.query.parkingAssignmentSlots.findFirst({
         columns: {
           assignmentSlotId: true,
@@ -452,8 +452,8 @@ export class AssignmentsService {
       });
 
     await this.db.transaction(async (tx) => {
-      if (todayAssignmentSlot) {
-        if (todayAssignmentSlot.slotId === slotId) {
+      if (todayEndedAssignmentSlot) {
+        if (todayEndedAssignmentSlot.slotId === slotId) {
           await tx
             .delete(parkingAssignmentSlots)
             .where(
@@ -469,7 +469,7 @@ export class AssignmentsService {
             .where(
               eq(
                 parkingAssignmentSlots.assignmentSlotId,
-                todayAssignmentSlot.assignmentSlotId,
+                todayEndedAssignmentSlot.assignmentSlotId,
               ),
             );
         } else {
