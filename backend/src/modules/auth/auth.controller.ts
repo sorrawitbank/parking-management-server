@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Headers,
   HttpCode,
   HttpStatus,
   Post,
@@ -24,6 +25,15 @@ export class AuthController {
     const authData = await this.authService.signIn(body.email, body.password);
 
     return plainToInstance(SignInResponseDto, authData);
+  }
+
+  @Post('logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(AuthGuard)
+  async signOut(@Headers('authorization') authorization: string) {
+    const accessToken = authorization.split(' ')[1];
+
+    await this.authService.signOut(accessToken);
   }
 
   @Put('reset-password')

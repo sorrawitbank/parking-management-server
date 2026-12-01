@@ -24,6 +24,10 @@ export class AuthService {
       if (!user.isActive) {
         this.logger.warn(`User is not active for email: ${email}`);
 
+        if (authData.session) {
+          await this.supabaseAuthService.signOut(authData.session.access_token);
+        }
+
         throw Unauthorized('NOT_AUTHORIZED', 'email');
       }
 
@@ -40,6 +44,31 @@ export class AuthService {
         }
 
         throw Unauthorized('INVALID_CREDENTIALS', 'email', 'password');
+      } else if (error instanceof HttpException) {
+        if (error.getStatus() >= 500) {
+          this.logger.error(error);
+        } else if (!this.environmentService.isProd) {
+          this.logger.warn(error);
+        }
+
+        throw error;
+      }
+
+      this.logger.error(error);
+      throw error;
+    }
+  }
+
+  async signOut(accessToken: string) {
+    try {
+      await this.supabaseAuthService.signOut(accessToken);
+    } catch (error) {
+      if (error instanceof AuthError) {
+        if (!this.environmentService.isProd) {
+          this.logger.warn('Invalid token');
+        }
+
+        throw Unauthorized('INVALID_TOKEN', 'token');
       } else if (error instanceof HttpException) {
         if (error.getStatus() >= 500) {
           this.logger.error(error);
