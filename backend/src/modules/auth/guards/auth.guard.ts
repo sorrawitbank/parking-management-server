@@ -21,7 +21,7 @@ export class AuthGuard implements CanActivate {
     private readonly usersService: UsersService,
   ) {}
 
-  private readonly logger = new Logger('Auth');
+  private readonly authLogger = new Logger('Auth');
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const request = context.switchToHttp().getRequest<Request>();
@@ -30,7 +30,7 @@ export class AuthGuard implements CanActivate {
 
     if (scheme !== 'Bearer' || !token) {
       if (!this.environmentService.isProd) {
-        this.logger.warn('Missing token in authorization header');
+        this.authLogger.warn('Missing token in authorization header');
       }
 
       throw Unauthorized('MISSING_TOKEN', 'token');
@@ -42,7 +42,7 @@ export class AuthGuard implements CanActivate {
       const user = await this.usersService.getUserById(authUser.id);
 
       if (!user.isActive) {
-        this.logger.warn(`User is not active for email: ${user.email}`);
+        this.authLogger.warn(`User is not active for email: ${user.email}`);
 
         throw Unauthorized('NOT_AUTHORIZED', 'email');
       }
@@ -62,21 +62,21 @@ export class AuthGuard implements CanActivate {
     } catch (error) {
       if (error instanceof AuthError) {
         if (!this.environmentService.isProd) {
-          this.logger.warn('Invalid token');
+          this.authLogger.warn('Invalid token');
         }
 
         throw Unauthorized('INVALID_TOKEN', 'token');
       } else if (error instanceof HttpException) {
         if (error.getStatus() >= 500) {
-          this.logger.error(error);
+          this.authLogger.error(error);
         } else if (!this.environmentService.isProd) {
-          this.logger.warn(error);
+          this.authLogger.warn(error);
         }
 
         throw error;
       }
 
-      this.logger.error(error);
+      this.authLogger.error(error);
       throw error;
     }
   }

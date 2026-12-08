@@ -18,7 +18,7 @@ export class RolesGuard implements CanActivate {
     private readonly reflecto: Reflector,
   ) {}
 
-  private readonly logger = new Logger('Auth');
+  private readonly rolesLogger = new Logger('Roles');
 
   canActivate(context: ExecutionContext): boolean {
     const requiredRoles = this.reflecto.getAllAndOverride<UserRole[]>(
@@ -36,7 +36,7 @@ export class RolesGuard implements CanActivate {
 
     if (!user || !requiredRoles.includes(user.role)) {
       if (!this.environmentService.isProd) {
-        this.logger.warn(
+        this.rolesLogger.warn(
           `User does not have the required roles: ${requiredRoles.join(', ')}`,
         );
       }

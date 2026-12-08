@@ -13,7 +13,7 @@ export class AuthService {
     private readonly usersService: UsersService,
   ) {}
 
-  private readonly logger = new Logger('Auth');
+  private readonly authLogger = new Logger('Auth');
 
   async signIn(email: string, password: string) {
     try {
@@ -22,7 +22,7 @@ export class AuthService {
       const user = await this.usersService.getUserById(authData.user.id);
 
       if (!user.isActive) {
-        this.logger.warn(`User is not active for email: ${email}`);
+        this.authLogger.warn(`User is not active for email: ${email}`);
 
         if (authData.session) {
           await this.supabaseAuthService.signOut(authData.session.access_token);
@@ -40,21 +40,21 @@ export class AuthService {
     } catch (error) {
       if (error instanceof AuthError && error.code === 'invalid_credentials') {
         if (!this.environmentService.isProd) {
-          this.logger.warn(`Invalid credentials for email: ${email}`);
+          this.authLogger.warn(`Invalid credentials for email: ${email}`);
         }
 
         throw Unauthorized('INVALID_CREDENTIALS', 'email', 'password');
       } else if (error instanceof HttpException) {
         if (error.getStatus() >= 500) {
-          this.logger.error(error);
+          this.authLogger.error(error);
         } else if (!this.environmentService.isProd) {
-          this.logger.warn(error);
+          this.authLogger.warn(error);
         }
 
         throw error;
       }
 
-      this.logger.error(error);
+      this.authLogger.error(error);
       throw error;
     }
   }
@@ -65,21 +65,21 @@ export class AuthService {
     } catch (error) {
       if (error instanceof AuthError) {
         if (!this.environmentService.isProd) {
-          this.logger.warn('Invalid token');
+          this.authLogger.warn('Invalid token');
         }
 
         throw Unauthorized('INVALID_TOKEN', 'token');
       } else if (error instanceof HttpException) {
         if (error.getStatus() >= 500) {
-          this.logger.error(error);
+          this.authLogger.error(error);
         } else if (!this.environmentService.isProd) {
-          this.logger.warn(error);
+          this.authLogger.warn(error);
         }
 
         throw error;
       }
 
-      this.logger.error(error);
+      this.authLogger.error(error);
       throw error;
     }
   }
@@ -89,7 +89,7 @@ export class AuthService {
       const user = await this.usersService.getUserByEmail(email);
 
       if (!user.isActive) {
-        this.logger.warn(`User is not active for email: ${email}`);
+        this.authLogger.warn(`User is not active for email: ${email}`);
 
         throw Unauthorized('NOT_AUTHORIZED', 'email');
       }
@@ -103,28 +103,28 @@ export class AuthService {
       if (error instanceof AuthError) {
         if (error.code === 'invalid_credentials') {
           if (!this.environmentService.isProd) {
-            this.logger.warn(`Invalid credentials for email: ${email}`);
+            this.authLogger.warn(`Invalid credentials for email: ${email}`);
           }
 
           throw Unauthorized('INVALID_CREDENTIALS', 'email', 'password');
         } else if (error.code === 'same_password') {
           if (!this.environmentService.isProd) {
-            this.logger.warn('Same password');
+            this.authLogger.warn('Same password');
           }
 
           throw Unprocessable('oldPassword', 'newPassword');
         }
       } else if (error instanceof HttpException) {
         if (error.getStatus() >= 500) {
-          this.logger.error(error);
+          this.authLogger.error(error);
         } else if (!this.environmentService.isProd) {
-          this.logger.warn(error);
+          this.authLogger.warn(error);
         }
 
         throw error;
       }
 
-      this.logger.error(error);
+      this.authLogger.error(error);
       throw error;
     }
   }

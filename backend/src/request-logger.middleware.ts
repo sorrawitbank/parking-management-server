@@ -6,7 +6,7 @@ import { EnvironmentService } from './common/services/environment.service';
 export class RequestLoggerMiddleware implements NestMiddleware {
   constructor(private readonly environmentService: EnvironmentService) {}
 
-  private readonly logger = new Logger('HTTP');
+  private readonly httpLogger = new Logger('HTTP');
 
   use(req: Request, res: Response, next: NextFunction) {
     const { method, originalUrl, ip } = req;
@@ -24,11 +24,11 @@ export class RequestLoggerMiddleware implements NestMiddleware {
 
       // Log errors
       if (statusCode >= 500) {
-        this.logger.error(message);
+        this.httpLogger.error(message);
       } else if (statusCode >= 400) {
-        this.logger.warn(message);
+        this.httpLogger.warn(message);
       } else {
-        this.logger.log(message);
+        this.httpLogger.log(message);
       }
     });
 

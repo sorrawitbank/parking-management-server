@@ -1,12 +1,15 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 @Injectable()
 export class EnvironmentService {
-  constructor(private readonly configService: ConfigService) {}
+  constructor(private readonly configService: ConfigService) {
+    const environmentLogger = new Logger('Environment');
+    environmentLogger.log(`Running in ${this.nodeEnv} environment`);
+  }
 
   private get nodeEnv(): string {
-    return this.configService.get('NODE_ENV', 'development');
+    return this.configService.get('NODE_ENV') || 'development';
   }
 
   get isProd(): boolean {
