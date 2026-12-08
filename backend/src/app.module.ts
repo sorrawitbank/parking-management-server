@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { RouterModule } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { CacheModule } from './common/cache/cache.module';
 import { CommonModule } from './common/common.module';
 import { DatabaseModule } from './database/database.module';
 import { SupabaseModule } from './infrastructure/supabase/supabase.module';
@@ -23,6 +24,7 @@ import { RequestLoggerMiddleware } from './request-logger.middleware';
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    CacheModule,
     CommonModule,
     AuthModule,
     DatabaseModule,
