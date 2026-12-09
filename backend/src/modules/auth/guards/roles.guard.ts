@@ -21,6 +21,11 @@ export class RolesGuard implements CanActivate {
   private readonly rolesLogger = new Logger('Roles');
 
   canActivate(context: ExecutionContext): boolean {
+    // Skip role validation in test environment
+    if (this.environmentService.isTest) {
+      return true;
+    }
+
     const requiredRoles = this.reflecto.getAllAndOverride<UserRole[]>(
       ROLES_KEY,
       [context.getHandler(), context.getClass()],

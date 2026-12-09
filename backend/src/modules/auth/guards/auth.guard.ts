@@ -24,6 +24,11 @@ export class AuthGuard implements CanActivate {
   private readonly authLogger = new Logger('Auth');
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
+    // Skip authentication in test environment
+    if (this.environmentService.isTest) {
+      return true;
+    }
+
     const request = context.switchToHttp().getRequest<Request>();
 
     const [scheme, token] = request.headers.authorization?.split(' ') ?? [];

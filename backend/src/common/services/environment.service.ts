@@ -19,4 +19,8 @@ export class EnvironmentService {
   get isDev(): boolean {
     return this.nodeEnv === 'development';
   }
+
+  get isTest(): boolean {
+    return this.nodeEnv === 'test';
+  }
 }
