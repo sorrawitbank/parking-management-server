@@ -1,4 +1,4 @@
-import { Inject, Injectable, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { eq, operators } from 'drizzle-orm';
 import { concat } from 'drizzle-orm/pg-core/expressions';
 import { BrandsService } from './brands/brands.service';
@@ -6,8 +6,11 @@ import { GetVehiclesQueryDto } from './dto/get-vehicles-query.dto';
 import { TypesService } from './types/types.service';
 import { ProvincesService } from '../provinces/provinces.service';
 import { TenantsService } from '../tenants/tenants.service';
+import { CACHE_KEYS } from '../../common/cache/cache.constant';
+import { CacheService } from '../../common/cache/cache.service';
 import { PaginationMetaDto } from '../../common/dto/pagination-meta.dto';
 import { AlreadyExists, NotFound, Required } from '../../common/errors';
+import { EnvironmentService } from '../../common/services/environment.service';
 import { DATABASE_CONNECTION } from '../../database/database.constants';
 import { vehicles } from '../../database/database.schemas';
 import { FindManyWhere, type Database } from '../../database/interfaces';
@@ -16,11 +19,16 @@ import { FindManyWhere, type Database } from '../../database/interfaces';
 export class VehiclesService {
   constructor(
     @Inject(DATABASE_CONNECTION) private readonly db: Database,
-    private tenantsService: TenantsService,
-    private provincesService: ProvincesService,
-    private typesService: TypesService,
-    private brandsService: BrandsService,
+    private readonly cacheService: CacheService,
+    private readonly environmentService: EnvironmentService,
+    private readonly tenantsService: TenantsService,
+    private readonly provincesService: ProvincesService,
+    private readonly typesService: TypesService,
+    private readonly brandsService: BrandsService,
   ) {}
+
+  private readonly databaseLogger = new Logger('Database');
+  private readonly cacheLogger = new Logger('Cache');
 
   async getVehicles(query: GetVehiclesQueryDto) {
     const { page, limit, offset, ...conditions } = query;
@@ -102,6 +110,18 @@ export class VehiclesService {
   }
 
   async getVehicleById(vehicleId: string) {
+    const cacheKey = CACHE_KEYS.VEHICLES.BY_ID(vehicleId);
+
+    const cachedVehicle = await this.cacheService.get<typeof vehicle>(cacheKey);
+
+    if (cachedVehicle) {
+      if (!this.environmentService.isProd) {
+        this.cacheLogger.log(`Return vehicle id ${vehicleId} from cache`);
+      }
+
+      return cachedVehicle;
+    }
+
     const vehicle = await this.db.query.vehicles.findFirst({
       columns: {
         tenantId: false,
@@ -122,6 +142,14 @@ export class VehiclesService {
     if (!vehicle) {
       throw NotFound('vehicle');
     }
+
+    if (!this.environmentService.isProd) {
+      this.databaseLogger.log(
+        `Retrieved vehicle id ${vehicleId} from database`,
+      );
+    }
+
+    await this.cacheService.set(cacheKey, vehicle);
 
     return vehicle;
   }
@@ -238,6 +266,12 @@ export class VehiclesService {
       });
     });
 
+    await this.cacheService.delete(CACHE_KEYS.VEHICLES.BY_ID(vehicleId));
+
+    if (!this.environmentService.isProd) {
+      this.cacheLogger.log(`Deleted vehicle id ${vehicleId} from cache`);
+    }
+
     return updatedVehicle!;
   }
 
@@ -250,6 +284,10 @@ export class VehiclesService {
     if (deletedVehicle.length === 0) {
       throw NotFound('vehicle');
     }
+
+    await this.cacheService.delete(CACHE_KEYS.VEHICLES.BY_ID(vehicleId));
+
+    this.cacheLogger.log(`Deleted vehicle id ${vehicleId} from cache`);
   }
 
   private async validateVehicleForeignKeyFields(

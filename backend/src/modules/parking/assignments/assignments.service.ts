@@ -29,9 +29,9 @@ import { FindManyWhere, type Database } from '../../../database/interfaces';
 export class AssignmentsService {
   constructor(
     @Inject(DATABASE_CONNECTION) private readonly db: Database,
-    private calculationsService: CalculationsService,
-    private tenantsService: TenantsService,
-    private slotsService: SlotsService,
+    private readonly calculationsService: CalculationsService,
+    private readonly tenantsService: TenantsService,
+    private readonly slotsService: SlotsService,
   ) {}
 
   async ensureAssignmentExists(assignmentId: number) {

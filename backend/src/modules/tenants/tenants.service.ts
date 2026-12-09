@@ -1,6 +1,8 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Logger } from '@nestjs/common';
 import { eq, operators } from 'drizzle-orm';
 import { GetTenantsQueryDto } from './dto/get-tenants-query.dto';
+import { CACHE_KEYS } from '../../common/cache/cache.constant';
+import { CacheService } from '../../common/cache/cache.service';
 import { PaginationMetaDto } from '../../common/dto/pagination-meta.dto';
 import {
   AlreadyExists,
@@ -8,13 +10,21 @@ import {
   Required,
   Unprocessable,
 } from '../../common/errors';
+import { EnvironmentService } from '../../common/services/environment.service';
 import { DATABASE_CONNECTION } from '../../database/database.constants';
 import { tenants } from '../../database/database.schemas';
 import { FindManyWhere, type Database } from '../../database/interfaces';
 
 @Injectable()
 export class TenantsService {
-  constructor(@Inject(DATABASE_CONNECTION) private readonly db: Database) {}
+  constructor(
+    @Inject(DATABASE_CONNECTION) private readonly db: Database,
+    private readonly cacheService: CacheService,
+    private readonly environmentService: EnvironmentService,
+  ) {}
+
+  private readonly databaseLogger = new Logger('Database');
+  private readonly cacheLogger = new Logger('Cache');
 
   async ensureTenantExists(tenantId: string) {
     const tenant = await this.db.query.tenants.findFirst({
@@ -81,6 +91,18 @@ export class TenantsService {
   }
 
   async getTenantById(tenantId: string) {
+    const cacheKey = CACHE_KEYS.TENANTS.BY_ID(tenantId);
+
+    const cachedTenant = await this.cacheService.get<typeof tenant>(cacheKey);
+
+    if (cachedTenant) {
+      if (!this.environmentService.isProd) {
+        this.cacheLogger.log(`Return tenant id ${tenantId} from cache`);
+      }
+
+      return cachedTenant;
+    }
+
     const tenant = await this.db.query.tenants.findFirst({
       where: {
         tenantId: { eq: tenantId },
@@ -100,6 +122,12 @@ export class TenantsService {
     if (!tenant) {
       throw NotFound('tenant');
     }
+
+    if (!this.environmentService.isProd) {
+      this.databaseLogger.log(`Retrieved tenant id ${tenantId} from database`);
+    }
+
+    await this.cacheService.set(cacheKey, tenant);
 
     return tenant;
   }
@@ -143,6 +171,12 @@ export class TenantsService {
       throw NotFound('tenant');
     }
 
+    await this.cacheService.delete(CACHE_KEYS.TENANTS.BY_ID(tenantId));
+
+    if (!this.environmentService.isProd) {
+      this.cacheLogger.log(`Deleted tenant id ${tenantId} from cache`);
+    }
+
     return updatedTenant[0];
   }
 
@@ -168,6 +202,10 @@ export class TenantsService {
     if (deletedTenant.length === 0) {
       throw NotFound('tenant');
     }
+
+    await this.cacheService.delete(CACHE_KEYS.TENANTS.BY_ID(tenantId));
+
+    this.cacheLogger.log(`Deleted tenant id ${tenantId} from cache`);
   }
 
   private async validateTenantUniqueFields(
