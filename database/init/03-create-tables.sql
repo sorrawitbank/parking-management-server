@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS users (
     ),
     CONSTRAINT users_phone_uq UNIQUE (phone),
     CONSTRAINT users_phone_ck CHECK (phone ~ '^0[1-9]{1}\d{7,8}$'),
-    CONSTRAINT users_first_last_name_uq UNIQUE (first_name, last_name),
+    CONSTRAINT users_full_name_uq UNIQUE (first_name, last_name),
     CONSTRAINT users_first_name_ck CHECK (LENGTH(TRIM(first_name)) >= 2),
     CONSTRAINT users_last_name_ck CHECK (LENGTH(TRIM(last_name)) >= 2),
     CONSTRAINT users_nick_name_ck CHECK (LENGTH(TRIM(nick_name)) >= 2),
@@ -103,8 +103,12 @@ CREATE TABLE IF NOT EXISTS vehicles (
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT vehicles_pk PRIMARY KEY (vehicle_id),
-    CONSTRAINT vehicles_tenants_fk FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE CASCADE,
-    CONSTRAINT vehicles_provinces_fk FOREIGN KEY (province_id) REFERENCES provinces (province_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT vehicles_tenants_fk
+        FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT vehicles_provinces_fk
+        FOREIGN KEY (province_id) REFERENCES provinces (province_id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT vehicles_license_plate_uq UNIQUE (
         license_plate_prefix,
         license_plate_number,
@@ -112,8 +116,12 @@ CREATE TABLE IF NOT EXISTS vehicles (
     ),
     CONSTRAINT vehicles_license_plate_prefix_ck CHECK (license_plate_prefix ~ '^\S+$'),
     CONSTRAINT vehicles_license_plate_number_ck CHECK (license_plate_number ~ '^\d+$'),
-    CONSTRAINT vehicles_vehicle_types_fk FOREIGN KEY (vehicle_type_id) REFERENCES vehicle_types (vehicle_type_id) ON UPDATE CASCADE ON DELETE RESTRICT,
-    CONSTRAINT vehicles_vehicle_brands_fk FOREIGN KEY (vehicle_brand_id) REFERENCES vehicle_brands (vehicle_brand_id) ON UPDATE CASCADE ON DELETE SET NULL,
+    CONSTRAINT vehicles_vehicle_types_fk
+        FOREIGN KEY (vehicle_type_id) REFERENCES vehicle_types (vehicle_type_id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT vehicles_vehicle_brands_fk
+        FOREIGN KEY (vehicle_brand_id) REFERENCES vehicle_brands (vehicle_brand_id)
+        ON UPDATE CASCADE ON DELETE SET NULL,
     CONSTRAINT vehicles_note_ck CHECK (
         note IS NULL
         OR LENGTH(TRIM(note)) > 0
@@ -175,11 +183,13 @@ CREATE TABLE IF NOT EXISTS parking_assignments (
     assignment_id INTEGER GENERATED ALWAYS AS IDENTITY,
     tenant_id UUID NOT NULL,
     paid_until_month DATE NOT NULL,
-    monthly_fee NUMERIC(6, 2) NOT NULL,
+    monthly_fee NUMERIC(8, 2) NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT parking_assignments_pk PRIMARY KEY (assignment_id),
-    CONSTRAINT parking_assignments_tenants_fk FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT parking_assignments_tenants_fk
+        FOREIGN KEY (tenant_id) REFERENCES tenants (tenant_id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT parking_assignments_paid_until_month_ck CHECK (
         (
             DATE_TRUNC('month', paid_until_month) + INTERVAL '1 month' - INTERVAL '1 day'
@@ -219,8 +229,12 @@ CREATE TABLE IF NOT EXISTS parking_assignment_slots (
     ended_date DATE,
     is_active BOOLEAN NOT NULL DEFAULT TRUE,
     CONSTRAINT parking_assignment_slots_pk PRIMARY KEY (assignment_slot_id),
-    CONSTRAINT parking_assignment_slots_parking_assignments_fk FOREIGN KEY (assignment_id) REFERENCES parking_assignments (assignment_id) ON UPDATE CASCADE ON DELETE CASCADE,
-    CONSTRAINT parking_assignment_slots_parking_slots_fk FOREIGN KEY (slot_id) REFERENCES parking_slots (slot_id) ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT parking_assignment_slots_parking_assignments_fk
+        FOREIGN KEY (assignment_id) REFERENCES parking_assignments (assignment_id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT parking_assignment_slots_parking_slots_fk
+        FOREIGN KEY (slot_id) REFERENCES parking_slots (slot_id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
     CONSTRAINT parking_assignment_slots_date_range_ck CHECK (
         ended_date IS NULL
         OR ended_date >= assigned_date
@@ -251,4 +265,74 @@ CREATE TABLE IF NOT EXISTS parking_assignment_slots (
             AND ended_date IS NOT NULL
         )
     )
+);
+
+CREATE TABLE IF NOT EXISTS parking_logs (
+    log_id INTEGER GENERATED ALWAYS AS IDENTITY,
+    assignment_id INTEGER NOT NULL,
+    action assignment_action NOT NULL,
+    created_by UUID NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    reviewed_by UUID,
+    reviewed_at TIMESTAMPTZ,
+    CONSTRAINT parking_logs_pk PRIMARY KEY (log_id),
+    CONSTRAINT parking_logs_parking_assignments_fk
+        FOREIGN KEY (assignment_id) REFERENCES parking_assignments (assignment_id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT parking_logs_users_created_by_fk
+        FOREIGN KEY (created_by) REFERENCES users (user_id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT parking_logs_users_reviewed_by_fk
+        FOREIGN KEY (reviewed_by) REFERENCES users (user_id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT parking_logs_review_ck CHECK (
+        (
+            reviewed_by IS NULL
+            AND reviewed_at IS NULL
+        )
+        OR (
+            reviewed_by IS NOT NULL
+            AND reviewed_at IS NOT NULL
+        )
+    )
+);
+
+CREATE TABLE IF NOT EXISTS parking_log_entries (
+    log_entry_id INTEGER GENERATED ALWAYS AS IDENTITY,
+    log_id INTEGER NOT NULL,
+    accounting_month DATE NOT NULL,
+    amount NUMERIC(8, 2) NOT NULL,
+    payment_method payment_method NOT NULL,
+    CONSTRAINT parking_log_entries_pk PRIMARY KEY (log_entry_id),
+    CONSTRAINT parking_log_entries_log_month_uq UNIQUE (log_id, accounting_month),
+    CONSTRAINT parking_log_entries_parking_logs_fk
+        FOREIGN KEY (log_id) REFERENCES parking_logs (log_id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT parking_log_entries_accounting_month_ck CHECK (
+        DATE_TRUNC('month', accounting_month) = accounting_month
+    ),
+    CONSTRAINT parking_log_entries_amount_payment_ck CHECK (
+        amount <> 0
+        OR (
+            amount = 0
+            AND payment_method = 'CASH'
+        )
+    )
+);
+
+CREATE TABLE IF NOT EXISTS parking_log_revisions (
+    log_revision_id INTEGER GENERATED ALWAYS AS IDENTITY,
+    log_entry_id INTEGER NOT NULL,
+    amount_before NUMERIC(8, 2) NOT NULL,
+    amount_after NUMERIC(8, 2) NOT NULL,
+    revised_by UUID NOT NULL,
+    revised_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT parking_log_revisions_pk PRIMARY KEY (log_revision_id),
+    CONSTRAINT parking_log_revisions_parking_log_entries_fk
+        FOREIGN KEY (log_entry_id) REFERENCES parking_log_entries (log_entry_id)
+        ON UPDATE CASCADE ON DELETE CASCADE,
+    CONSTRAINT parking_log_revisions_users_revised_by_fk
+        FOREIGN KEY (revised_by) REFERENCES users (user_id)
+        ON UPDATE CASCADE ON DELETE RESTRICT,
+    CONSTRAINT parking_log_revisions_amount_ck CHECK (amount_before <> amount_after)
 );

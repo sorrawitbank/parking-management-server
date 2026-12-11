@@ -30,27 +30,73 @@ export const relations = defineRelations(schemas, (r) => ({
     assignmentSlots: r.many.parkingAssignmentSlots(),
     assignmentSlotsWithAssignedDays:
       r.many.parkingAssignmentSlotsWithAssignedDays(),
-    slots: r.many.parkingSlots({
-      from: r.parkingAssignments.assignmentId.through(
-        r.parkingAssignmentSlots.assignmentId,
-      ),
-      to: r.parkingSlots.slotId.through(r.parkingAssignmentSlots.slotId),
-    }),
     tenant: r.one.tenants({
       from: r.parkingAssignments.tenantId,
       to: r.tenants.tenantId,
       optional: false,
     }),
+    logs: r.many.parkingLogs(),
   },
   parkingSlots: {
     assignmentSlots: r.many.parkingAssignmentSlots(),
     assignmentSlotsWithAssignedDays:
       r.many.parkingAssignmentSlotsWithAssignedDays(),
-    assignments: r.many.parkingAssignments(),
   },
   tenants: {
     assignments: r.many.parkingAssignments(),
     vehicles: r.many.vehicles(),
+  },
+  parkingLogs: {
+    logEntries: r.many.parkingLogEntries(),
+    assignment: r.one.parkingAssignments({
+      from: r.parkingLogs.assignmentId,
+      to: r.parkingAssignments.assignmentId,
+      optional: false,
+    }),
+    userCreate: r.one.users({
+      from: r.parkingLogs.createdBy,
+      to: r.users.userId,
+      optional: false,
+      alias: 'parkingLogs_createdBy_users_userId',
+    }),
+    userReview: r.one.users({
+      from: r.parkingLogs.reviewedBy,
+      to: r.users.userId,
+      optional: true,
+      alias: 'parkingLogs_reviewedBy_users_userId',
+    }),
+  },
+  parkingLogEntries: {
+    logRevisions: r.many.parkingLogRevisions(),
+    log: r.one.parkingLogs({
+      from: r.parkingLogEntries.logId,
+      to: r.parkingLogs.logId,
+      optional: false,
+    }),
+  },
+  parkingLogRevisions: {
+    entry: r.one.parkingLogEntries({
+      from: r.parkingLogRevisions.logEntryId,
+      to: r.parkingLogEntries.logEntryId,
+      optional: false,
+    }),
+    userRevise: r.one.users({
+      from: r.parkingLogRevisions.revisedBy,
+      to: r.users.userId,
+      optional: false,
+      alias: 'parkingLogRevisions_revisedBy_users_userId',
+    }),
+  },
+  users: {
+    createdLogs: r.many.parkingLogs({
+      alias: 'parkingLogs_createdBy_users_userId',
+    }),
+    reviewedLogs: r.many.parkingLogs({
+      alias: 'parkingLogs_reviewedBy_users_userId',
+    }),
+    revisedLogEntries: r.many.parkingLogRevisions({
+      alias: 'parkingLogRevisions_revisedBy_users_userId',
+    }),
   },
   vehicles: {
     province: r.one.provinces({

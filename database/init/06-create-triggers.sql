@@ -52,3 +52,13 @@ CREATE OR REPLACE TRIGGER parking_assignment_slots_touch_assignment_updated_at_t
 AFTER INSERT OR UPDATE OR DELETE
 ON parking_assignment_slots FOR EACH ROW
 EXECUTE FUNCTION touch_parking_assignment_updated_at();
+
+CREATE OR REPLACE TRIGGER parking_logs_reviewed_by_admin_trg
+BEFORE INSERT OR UPDATE OF reviewed_by
+ON parking_logs FOR EACH ROW
+EXECUTE FUNCTION ensure_user_is_admin('reviewed_by');
+
+CREATE OR REPLACE TRIGGER parking_log_revisions_revised_by_admin_trg
+BEFORE INSERT OR UPDATE OF revised_by
+ON parking_log_revisions FOR EACH ROW
+EXECUTE FUNCTION ensure_user_is_admin('revised_by');

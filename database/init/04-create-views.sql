@@ -89,18 +89,18 @@ CREATE OR REPLACE VIEW renting_tenants AS
 SELECT t.*
 FROM tenants t
 WHERE EXISTS(
-        SELECT 1
-        FROM parking_assignments_with_stats pa
-        WHERE pa.is_active
-            AND pa.tenant_id = t.tenant_id
-    );
+    SELECT 1
+    FROM parking_assignments_with_stats pa
+    WHERE pa.is_active
+        AND pa.tenant_id = t.tenant_id
+);
 
 CREATE OR REPLACE VIEW non_renting_tenants AS
 SELECT t.*
 FROM tenants t
 WHERE NOT EXISTS(
-        SELECT 1
-        FROM parking_assignments_with_stats pa
-        WHERE pa.is_active
-            AND pa.tenant_id = t.tenant_id
-    );
+    SELECT 1
+    FROM parking_assignments_with_stats pa
+    WHERE pa.is_active
+        AND pa.tenant_id = t.tenant_id
+);

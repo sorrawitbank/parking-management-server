@@ -21,6 +21,16 @@ import { int4range } from './customs/int4range';
 
 export const userRole = pgEnum('user_role', ['STAFF', 'ADMIN']);
 
+export const assignmentAction = pgEnum('assignment_action', [
+  'RENT',
+  'PAY',
+  'MOVE',
+  'SWAP',
+  'CANCEL',
+]);
+
+export const paymentMethod = pgEnum('payment_method', ['CASH', 'TRANSFER']);
+
 export const parkingAssignmentSlots = pgTable(
   'parking_assignment_slots',
   {
@@ -144,7 +154,7 @@ export const parkingAssignments = pgTable(
       }),
     paidUntilMonth: date('paid_until_month').notNull(),
     monthlyFee: numeric('monthly_fee', {
-      precision: 6,
+      precision: 8,
       scale: 2,
       mode: 'number',
     }).notNull(),
@@ -163,6 +173,116 @@ export const parkingAssignments = pgTable(
     check(
       'parking_assignments_paid_until_month_ck',
       sql`(((date_trunc('month'::text, (paid_until_month)::timestamp with time zone) + '1 mon'::interval) - '1 day'::interval) = paid_until_month)`,
+    ),
+  ],
+);
+
+export const parkingLogEntries = pgTable(
+  'parking_log_entries',
+  {
+    logEntryId: integer('log_entry_id')
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    logId: integer('log_id')
+      .notNull()
+      .references(() => parkingLogs.logId, {
+        name: 'parking_log_entries_parking_logs_fk',
+        onDelete: 'cascade',
+        onUpdate: 'cascade',
+      }),
+    accountingMonth: date('accounting_month').notNull(),
+    amount: numeric({ precision: 8, scale: 2 }).notNull(),
+    paymentMethod: paymentMethod('payment_method').notNull(),
+  },
+  (table) => [
+    unique('parking_log_entries_log_month_uq').on(
+      table.logId,
+      table.accountingMonth,
+    ),
+    check(
+      'parking_log_entries_accounting_month_ck',
+      sql`(date_trunc('month'::text, (accounting_month)::timestamp with time zone) = accounting_month)`,
+    ),
+    check(
+      'parking_log_entries_amount_payment_ck',
+      sql`((amount <> (0)::numeric) OR ((amount = (0)::numeric) AND (payment_method = 'CASH'::payment_method)))`,
+    ),
+  ],
+);
+
+export const parkingLogRevisions = pgTable(
+  'parking_log_revisions',
+  {
+    logRevisionId: integer('log_revision_id')
+      .primaryKey()
+      .generatedAlwaysAsIdentity(),
+    logEntryId: integer('log_entry_id')
+      .notNull()
+      .references(() => parkingLogEntries.logEntryId, {
+        name: 'parking_log_revisions_parking_log_entries_fk',
+        onDelete: 'cascade',
+        onUpdate: 'cascade',
+      }),
+    amountBefore: numeric('amount_before', {
+      precision: 8,
+      scale: 2,
+    }).notNull(),
+    amountAfter: numeric('amount_after', { precision: 8, scale: 2 }).notNull(),
+    revisedBy: uuid('revised_by')
+      .notNull()
+      .references(() => users.userId, {
+        name: 'parking_log_revisions_users_revised_by_fk',
+        onDelete: 'restrict',
+        onUpdate: 'cascade',
+      }),
+    revisedAt: timestamp('revised_at', { withTimezone: true, mode: 'string' })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+  },
+  (table) => [
+    check(
+      'parking_log_revisions_amount_ck',
+      sql`(amount_before <> amount_after)`,
+    ),
+  ],
+);
+
+export const parkingLogs = pgTable(
+  'parking_logs',
+  {
+    logId: integer('log_id').primaryKey().generatedAlwaysAsIdentity(),
+    assignmentId: integer('assignment_id')
+      .notNull()
+      .references(() => parkingAssignments.assignmentId, {
+        name: 'parking_logs_parking_assignments_fk',
+        onDelete: 'cascade',
+        onUpdate: 'cascade',
+      }),
+    action: assignmentAction().notNull(),
+    createdBy: uuid('created_by')
+      .notNull()
+      .references(() => users.userId, {
+        name: 'parking_logs_users_created_by_fk',
+        onDelete: 'restrict',
+        onUpdate: 'cascade',
+      }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .default(sql`CURRENT_TIMESTAMP`)
+      .notNull(),
+    reviewedBy: uuid('reviewed_by').references(() => users.userId, {
+      name: 'parking_logs_users_reviewed_by_fk',
+      onDelete: 'restrict',
+      onUpdate: 'cascade',
+    }),
+    reviewedAt: timestamp('reviewed_at', {
+      withTimezone: true,
+      mode: 'string',
+    }),
+  },
+  (table) => [
+    check(
+      'parking_logs_review_ck',
+      sql`(((reviewed_by IS NULL) AND (reviewed_at IS NULL)) OR ((reviewed_by IS NOT NULL) AND (reviewed_at IS NOT NULL)))`,
     ),
   ],
 );
@@ -327,7 +447,7 @@ export const users = pgTable(
     lastName: varchar('last_name', { length: 100 }).notNull(),
     nickName: varchar('nick_name', { length: 100 }).notNull(),
     role: userRole().default('STAFF').notNull(),
-    isActive: boolean('is_active').notNull().default(true),
+    isActive: boolean('is_active').default(true).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),
@@ -337,7 +457,7 @@ export const users = pgTable(
   },
   (table) => [
     unique('users_email_uq').on(table.email),
-    unique('users_first_last_name_uq').on(table.firstName, table.lastName),
+    unique('users_full_name_uq').on(table.firstName, table.lastName),
     unique('users_phone_uq').on(table.phone),
     check(
       'users_email_ck',
@@ -350,6 +470,10 @@ export const users = pgTable(
     check('users_last_name_ck', sql`(length(TRIM(BOTH FROM last_name)) >= 2)`),
     check('users_nick_name_ck', sql`(length(TRIM(BOTH FROM nick_name)) >= 2)`),
     check('users_phone_ck', sql`((phone)::text ~ '^0[1-9]{1}\d{7,8}$'::text)`),
+    check(
+      'users_role_is_active_ck',
+      sql`((role <> 'ADMIN'::user_role) OR is_active)`,
+    ),
   ],
 );
 
