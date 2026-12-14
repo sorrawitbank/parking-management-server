@@ -19,7 +19,7 @@ export class CalculationsController {
     const { assignedDate, monthlyFee } = query;
 
     const data = {
-      fee: this.calculationsService.calculateFee(assignedDate, monthlyFee),
+      fee: this.calculationsService.calculateFee(monthlyFee, assignedDate),
       paidUntilMonth:
         this.calculationsService.calculatePaidUntilMonth(assignedDate),
     };
@@ -31,12 +31,13 @@ export class CalculationsController {
   async getCancelData(
     @Query() query: GetCancelDataQueryDto,
   ): Promise<GetCancelDataResponseDto> {
-    const { endedDate, monthlyFee } = query;
+    const { endedDate, paidUntilMonth, monthlyFee } = query;
 
     const data = {
       cancelFee: this.calculationsService.calculateCancelFee(
-        endedDate,
         monthlyFee,
+        endedDate,
+        paidUntilMonth,
       ),
     };
 

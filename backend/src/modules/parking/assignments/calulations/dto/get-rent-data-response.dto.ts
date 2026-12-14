@@ -6,5 +6,5 @@ export class GetRentDataResponseDto extends PickType(AssignmentResponseDto, [
   'paidUntilMonth',
 ] as const) {
   @Expose()
-  fee: number;
+  fee: Record<string, number>;
 }

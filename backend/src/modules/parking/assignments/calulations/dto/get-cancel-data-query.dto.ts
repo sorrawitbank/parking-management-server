@@ -1,5 +1,6 @@
 import { Type } from 'class-transformer';
 import { IsNotEmpty, IsNumber, IsOptional, Min } from 'class-validator';
+import { endOfMonth } from 'date-fns';
 import { IsOnlyDate } from '../../../../../common/decorators';
 import ErrorType from '../../../../../common/enums/error-type.enum';
 import { toStartOfDayUtc } from '../../../../../common/utils';
@@ -15,4 +16,9 @@ export class GetCancelDataQueryDto {
   @IsOptional()
   @Type(() => Date)
   readonly endedDate: Date = toStartOfDayUtc(new Date());
+
+  @IsOnlyDate({ message: ErrorType.INVALID_FORMAT })
+  @IsOptional()
+  @Type(() => Date)
+  readonly paidUntilMonth: Date = toStartOfDayUtc(endOfMonth(new Date()));
 }
