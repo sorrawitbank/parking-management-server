@@ -1,12 +1,5 @@
 import { customType } from 'drizzle-orm/pg-core';
 
-export interface Int4RangeValue {
-  lower: number | null;
-  upper: number | null;
-  lowerInclusive?: boolean;
-  upperInclusive?: boolean;
-}
-
 export const int4range = customType<{
   data: Int4RangeValue;
   driverData: string;

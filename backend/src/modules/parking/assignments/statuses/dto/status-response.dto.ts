@@ -1,5 +1,4 @@
 import { Expose } from 'class-transformer';
-import { type Int4RangeValue } from '../../../../../database/customs/int4range';
 
 export class StatusResponseDto {
   @Expose()

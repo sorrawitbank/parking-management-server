@@ -1,4 +1,3 @@
-import { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import { relations } from '../database.relations';
-
-type Database = NodePgDatabase<typeof relations>;
+type Database = import('drizzle-orm/node-postgres').NodePgDatabase<
+  typeof import('../database.relations').relations
+>;

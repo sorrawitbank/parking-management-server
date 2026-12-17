@@ -1,5 +1,3 @@
-import { Database } from './database.interface';
-
 type FindFirstConfig<T extends keyof Database['query']> = NonNullable<
   Parameters<Database['query'][T]['findFirst']>[0]
 >;

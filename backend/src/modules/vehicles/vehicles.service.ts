@@ -13,7 +13,6 @@ import { AlreadyExists, NotFound, Required } from '../../common/errors';
 import { EnvironmentService } from '../../common/services/environment.service';
 import { DATABASE_CONNECTION } from '../../database/database.constants';
 import { vehicles } from '../../database/database.schemas';
-import { FindManyWhere, type Database } from '../../database/interfaces';
 
 @Injectable()
 export class VehiclesService {
