@@ -27,7 +27,7 @@ export class ProvincesService {
       },
     });
 
-    if (!province) {
+    if (province == null) {
       throw NotFound('province');
     }
   }

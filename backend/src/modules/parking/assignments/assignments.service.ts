@@ -44,7 +44,7 @@ export class AssignmentsService {
       },
     });
 
-    if (!assignment) {
+    if (assignment == null) {
       throw NotFound('assignment');
     }
   }
@@ -144,7 +144,7 @@ export class AssignmentsService {
       },
     });
 
-    if (!assignment) {
+    if (assignment == null) {
       throw NotFound('assignment');
     }
 
@@ -275,13 +275,13 @@ export class AssignmentsService {
     await this.validateAssignmentForeignKeyFields({ tenantId });
 
     const updatedAssignment = await this.db.transaction(async (tx) => {
-      const updatedAssignment = await tx
+      const [updatedAssignment] = await tx
         .update(parkingAssignments)
         .set(assignment)
         .where(eq(parkingAssignments.assignmentId, assignmentId))
         .returning();
 
-      if (updatedAssignment.length === 0) {
+      if (updatedAssignment == null) {
         throw NotFound('assignment');
       }
 
@@ -390,7 +390,7 @@ export class AssignmentsService {
       },
     });
 
-    if (!assignment) {
+    if (assignment == null) {
       throw NotFound('assignment');
     }
 
@@ -524,7 +524,7 @@ export class AssignmentsService {
         },
       });
 
-    if (!activeAssignmentSlot) {
+    if (activeAssignmentSlot == null) {
       throw Unprocessable('assignment');
     }
 
@@ -553,7 +553,7 @@ export class AssignmentsService {
   ) {
     const { tenantId } = params;
 
-    if (!tenantId) {
+    if (tenantId == null) {
       return;
     }
 
@@ -591,7 +591,7 @@ export class AssignmentsService {
   ) {
     const { assignmentId, slotId } = params;
 
-    if (!assignmentId && !slotId) {
+    if (assignmentId == null && slotId == null) {
       return;
     }
 

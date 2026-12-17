@@ -14,7 +14,7 @@ export class UsersService {
       },
     });
 
-    if (!user) {
+    if (user == null) {
       throw NotFound('user');
     }
 
@@ -28,7 +28,7 @@ export class UsersService {
       },
     });
 
-    if (!user) {
+    if (user == null) {
       throw NotFound('user');
     }
 

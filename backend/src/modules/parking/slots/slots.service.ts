@@ -27,7 +27,7 @@ export class SlotsService {
       },
     });
 
-    if (!parkingSlot) {
+    if (parkingSlot == null) {
       throw NotFound('slot');
     }
   }
@@ -75,7 +75,7 @@ export class SlotsService {
       },
     });
 
-    if (!parkingSlot) {
+    if (parkingSlot == null) {
       throw NotFound('slot');
     }
 

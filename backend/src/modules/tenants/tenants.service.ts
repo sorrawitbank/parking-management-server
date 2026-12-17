@@ -36,7 +36,7 @@ export class TenantsService {
       },
     });
 
-    if (!tenant) {
+    if (tenant == null) {
       throw NotFound('tenant');
     }
   }
@@ -119,7 +119,7 @@ export class TenantsService {
       },
     });
 
-    if (!tenant) {
+    if (tenant == null) {
       throw NotFound('tenant');
     }
 
@@ -161,13 +161,13 @@ export class TenantsService {
       excludeTenantId: tenantId,
     });
 
-    const updatedTenant = await this.db
+    const [updatedTenant] = await this.db
       .update(tenants)
       .set(tenant)
       .where(eq(tenants.tenantId, tenantId))
       .returning();
 
-    if (updatedTenant.length === 0) {
+    if (updatedTenant == null) {
       throw NotFound('tenant');
     }
 
@@ -194,12 +194,12 @@ export class TenantsService {
       throw Unprocessable('tenant');
     }
 
-    const deletedTenant = await this.db
+    const [deletedTenant] = await this.db
       .delete(tenants)
       .where(eq(tenants.tenantId, tenantId))
       .returning();
 
-    if (deletedTenant.length === 0) {
+    if (deletedTenant == null) {
       throw NotFound('tenant');
     }
 
@@ -213,7 +213,7 @@ export class TenantsService {
   ) {
     const { phone, lineId, excludeTenantId } = params;
 
-    if (!phone && !lineId) {
+    if (phone == null && lineId == null) {
       return;
     }
 

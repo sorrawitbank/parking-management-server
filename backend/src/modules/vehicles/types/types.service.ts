@@ -27,7 +27,7 @@ export class TypesService {
       },
     });
 
-    if (!vehicleType) {
+    if (vehicleType == null) {
       throw NotFound('vehicleType');
     }
   }

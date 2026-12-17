@@ -27,7 +27,7 @@ export class BrandsService {
       },
     });
 
-    if (!vehicleBrand) {
+    if (vehicleBrand == null) {
       throw NotFound('vehicleBrand');
     }
   }

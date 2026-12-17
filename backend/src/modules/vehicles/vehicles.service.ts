@@ -139,7 +139,7 @@ export class VehiclesService {
       },
     });
 
-    if (!vehicle) {
+    if (vehicle == null) {
       throw NotFound('vehicle');
     }
 
@@ -237,13 +237,13 @@ export class VehiclesService {
     });
 
     const updatedVehicle = await this.db.transaction(async (tx) => {
-      const updatedVehicle = await tx
+      const [updatedVehicle] = await tx
         .update(vehicles)
         .set(vehicle)
         .where(eq(vehicles.vehicleId, vehicleId))
         .returning();
 
-      if (updatedVehicle.length === 0) {
+      if (updatedVehicle == null) {
         throw NotFound('vehicle');
       }
 
@@ -276,12 +276,12 @@ export class VehiclesService {
   }
 
   async deleteVehicle(vehicleId: string) {
-    const deletedVehicle = await this.db
+    const [deletedVehicle] = await this.db
       .delete(vehicles)
       .where(eq(vehicles.vehicleId, vehicleId))
       .returning();
 
-    if (deletedVehicle.length === 0) {
+    if (deletedVehicle == null) {
       throw NotFound('vehicle');
     }
 
@@ -295,7 +295,12 @@ export class VehiclesService {
   ) {
     const { tenantId, provinceId, vehicleTypeId, vehicleBrandId } = params;
 
-    if (!tenantId && !provinceId && !vehicleTypeId && !vehicleBrandId) {
+    if (
+      tenantId == null &&
+      provinceId == null &&
+      vehicleTypeId == null &&
+      vehicleBrandId == null
+    ) {
       return;
     }
 
@@ -359,7 +364,11 @@ export class VehiclesService {
       excludeVehicleId,
     } = params;
 
-    if (!licensePlatePrefix && !licensePlateNumber && !provinceId) {
+    if (
+      licensePlatePrefix == null &&
+      licensePlateNumber == null &&
+      provinceId == null
+    ) {
       return;
     }
 
@@ -401,7 +410,7 @@ export class VehiclesService {
         },
       });
 
-      if (!excludeVehicle) {
+      if (excludeVehicle == null) {
         throw NotFound('vehicle');
       }
 
