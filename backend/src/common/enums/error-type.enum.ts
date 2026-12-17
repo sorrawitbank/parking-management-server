@@ -19,7 +19,7 @@
  * - `NOT_AUTHORIZED` - The request is not authorized
  * - `FORBIDDEN` - The request is forbidden
  */
-enum ErrorType {
+export enum ErrorType {
   REQUIRED = 'REQUIRED',
   INVALID_TYPE = 'INVALID_TYPE',
   INVALID_FORMAT = 'INVALID_FORMAT',
@@ -39,5 +39,3 @@ enum ErrorType {
   NOT_AUTHORIZED = 'NOT_AUTHORIZED',
   FORBIDDEN = 'FORBIDDEN',
 }
-
-export default ErrorType;

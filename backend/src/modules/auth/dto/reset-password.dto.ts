@@ -1,5 +1,5 @@
 import { IsNotEmpty, IsString } from 'class-validator';
-import ErrorType from '../../../common/enums/error-type.enum';
+import { ErrorType } from '../../../common/enums/error-type.enum';
 
 export class ResetPasswordDto {
   @IsString({ message: ErrorType.INVALID_TYPE })
