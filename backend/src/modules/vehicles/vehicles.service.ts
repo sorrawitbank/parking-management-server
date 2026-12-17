@@ -240,7 +240,7 @@ export class VehiclesService {
         .update(vehicles)
         .set(vehicle)
         .where(eq(vehicles.vehicleId, vehicleId))
-        .returning();
+        .returning({});
 
       if (updatedVehicle == null) {
         throw NotFound('vehicle');
@@ -252,7 +252,7 @@ export class VehiclesService {
           createdAt: false,
         },
         where: {
-          vehicleId: { eq: updatedVehicle[0].vehicleId },
+          vehicleId: { eq: vehicleId },
         },
         with: {
           tenant: {
@@ -278,7 +278,7 @@ export class VehiclesService {
     const [deletedVehicle] = await this.db
       .delete(vehicles)
       .where(eq(vehicles.vehicleId, vehicleId))
-      .returning();
+      .returning({});
 
     if (deletedVehicle == null) {
       throw NotFound('vehicle');
@@ -400,6 +400,7 @@ export class VehiclesService {
     } else if (excludeVehicleId) {
       const excludeVehicle = await this.db.query.vehicles.findFirst({
         columns: {
+          vehicleId: true,
           licensePlatePrefix: true,
           licensePlateNumber: true,
           provinceId: true,

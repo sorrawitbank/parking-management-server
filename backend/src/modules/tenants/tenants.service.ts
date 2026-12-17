@@ -176,7 +176,7 @@ export class TenantsService {
       this.cacheLogger.log(`Deleted tenant id ${tenantId} from cache`);
     }
 
-    return updatedTenant[0];
+    return updatedTenant;
   }
 
   async deleteTenant(tenantId: string) {
@@ -196,7 +196,7 @@ export class TenantsService {
     const [deletedTenant] = await this.db
       .delete(tenants)
       .where(eq(tenants.tenantId, tenantId))
-      .returning();
+      .returning({});
 
     if (deletedTenant == null) {
       throw NotFound('tenant');
