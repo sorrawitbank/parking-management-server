@@ -1,11 +1,19 @@
 import { IntersectionType } from '@nestjs/mapped-types';
 import { Type } from 'class-transformer';
-import { IsNotEmpty, IsNumber, MaxDate, Min, MinDate } from 'class-validator';
+import {
+  IsEnum,
+  IsNotEmpty,
+  IsNumber,
+  MaxDate,
+  Min,
+  MinDate,
+} from 'class-validator';
 import { addDays } from 'date-fns';
 import { SlotIdDto } from '../../slots/dto/slot-id.dto';
 import { TenantIdDto } from '../../../tenants/dto/tenant-id.dto';
-import { IsOnlyDate } from '../../../../common/decorators';
-import ErrorType from '../../../../common/enums/error-type.enum';
+import { IsOnlyDate, ToCase, Trim } from '../../../../common/decorators';
+import { ErrorType } from '../../../../common/enums/error-type.enum';
+import { PaymentMethod } from '../../../../common/enums/payment-method.enum';
 import { toStartOfDayUtc } from '../../../../common/utils';
 
 export class CreateAssignmentDto extends IntersectionType(
@@ -27,4 +35,10 @@ export class CreateAssignmentDto extends IntersectionType(
   @IsNotEmpty({ message: ErrorType.REQUIRED })
   @Type(() => Date)
   readonly assignedDate: Date;
+
+  @IsEnum(PaymentMethod, { message: ErrorType.INVALID_FORMAT })
+  @IsNotEmpty({ message: ErrorType.REQUIRED })
+  @ToCase('Upper')
+  @Trim()
+  readonly paymentMethod: PaymentMethod;
 }

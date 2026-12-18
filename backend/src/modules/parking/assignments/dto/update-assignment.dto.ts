@@ -1,8 +1,17 @@
 import { PartialType, PickType } from '@nestjs/mapped-types';
-import { IsInt, IsOptional, Max, Min } from 'class-validator';
+import {
+  IsEnum,
+  IsInt,
+  IsNotEmpty,
+  IsOptional,
+  Max,
+  Min,
+} from 'class-validator';
 import { CreateAssignmentDto } from './create-assignment.dto';
 import { SlotIdDto } from '../../slots/dto/slot-id.dto';
+import { ToCase, Trim } from '../../../../common/decorators';
 import { ErrorType } from '../../../../common/enums/error-type.enum';
+import { PaymentMethod } from '../../../../common/enums/payment-method.enum';
 
 export class UpdateAssignmentDto extends PartialType(
   PickType(CreateAssignmentDto, ['tenantId', 'monthlyFee'] as const),
@@ -15,6 +24,20 @@ export class PayAssignmentDto {
   @IsInt({ message: ErrorType.INVALID_TYPE })
   @IsOptional()
   readonly months: number = 1;
+
+  @IsEnum(PaymentMethod, { message: ErrorType.INVALID_FORMAT })
+  @IsNotEmpty({ message: ErrorType.REQUIRED })
+  @ToCase('Upper')
+  @Trim()
+  readonly paymentMethod: PaymentMethod;
 }
 
 export class MoveAssignmentDto extends SlotIdDto {}
+
+export class CancelAssignmentDto {
+  @IsEnum(PaymentMethod, { message: ErrorType.INVALID_FORMAT })
+  @IsNotEmpty({ message: ErrorType.REQUIRED })
+  @ToCase('Upper')
+  @Trim()
+  readonly paymentMethod: PaymentMethod;
+}

@@ -1,5 +1,5 @@
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
-import { addMonths, endOfMonth } from 'date-fns';
+import { addMonths, endOfMonth, startOfMonth } from 'date-fns';
 import { and, eq, operators } from 'drizzle-orm';
 import { CalculationsService } from './calulations/calculations.service';
 import { GetAssignmentSlotsBySlotIdQueryDto } from './dto/get-assignment-slots-by-slot-id-query.dto';
@@ -9,6 +9,7 @@ import { SlotsService } from '../slots/slots.service';
 import { TenantsService } from '../../tenants/tenants.service';
 import { PAY_CONFIG } from '../../../common/configs';
 import { PaginationMetaDto } from '../../../common/dto/pagination-meta.dto';
+import { UserRole } from '../../../common/enums/user-role.enum';
 import {
   AlreadyOccupied,
   NotFound,
@@ -21,9 +22,10 @@ import { DATABASE_CONNECTION } from '../../../database/database.constants';
 import {
   parkingAssignments,
   parkingAssignmentSlots,
+  parkingLogEntries,
+  parkingLogs,
 } from '../../../database/database.schemas';
 import { coalesce } from '../../../database/functions';
-import { FindManyWhere, type Database } from '../../../database/interfaces';
 
 @Injectable()
 export class AssignmentsService {
@@ -262,15 +264,18 @@ export class AssignmentsService {
     });
   }
 
-  async updateAssignment(
+  async edit(
     assignmentId: number,
     assignment: Partial<typeof parkingAssignments.$inferInsert>,
+    params: EditParams,
   ) {
     if (Object.keys(assignment).length === 0) {
       throw Required('body');
     }
 
     const { tenantId } = assignment;
+
+    const { user } = params;
 
     await this.validateAssignmentForeignKeyFields({ tenantId });
 
@@ -279,11 +284,22 @@ export class AssignmentsService {
         .update(parkingAssignments)
         .set(assignment)
         .where(eq(parkingAssignments.assignmentId, assignmentId))
-        .returning();
+        .returning({});
 
       if (updatedAssignment == null) {
         throw NotFound('assignment');
       }
+
+      await tx.insert(parkingLogs).values({
+        assignmentId,
+        action: 'EDIT',
+        createdBy: user.userId,
+        reviewedBy: user.role === UserRole.ADMIN ? user.userId : undefined,
+        createdAt:
+          user.role === UserRole.ADMIN ? new Date().toISOString() : undefined,
+        reviewedAt:
+          user.role === UserRole.ADMIN ? new Date().toISOString() : undefined,
+      });
 
       return tx.query.parkingAssignments.findFirst({
         columns: {
@@ -308,7 +324,8 @@ export class AssignmentsService {
   }
 
   async rent(params: RentParams) {
-    const { tenantId, slotId, monthlyFee, assignedDate } = params;
+    const { tenantId, slotId, monthlyFee, assignedDate, paymentMethod, user } =
+      params;
 
     await this.validateAssignmentForeignKeyFields({ tenantId });
 
@@ -344,6 +361,8 @@ export class AssignmentsService {
     const paidUntilMonth =
       this.calculationsService.calculatePaidUntilMonth(assignedDate);
 
+    const fee = this.calculationsService.calculateFee(monthlyFee, assignedDate);
+
     const createdAssignment = await this.db.transaction(async (tx) => {
       const [createdAssignment] = await tx
         .insert(parkingAssignments)
@@ -355,6 +374,30 @@ export class AssignmentsService {
         slotId,
         assignedDate: assignedDate.toISOString(),
       });
+
+      const [createdLog] = await tx
+        .insert(parkingLogs)
+        .values({
+          assignmentId: createdAssignment.assignmentId,
+          action: 'RENT',
+          createdBy: user.userId,
+          reviewedBy: user.role === UserRole.ADMIN ? user.userId : undefined,
+          createdAt:
+            user.role === UserRole.ADMIN ? new Date().toISOString() : undefined,
+          reviewedAt:
+            user.role === UserRole.ADMIN ? new Date().toISOString() : undefined,
+        })
+        .returning({ logId: parkingLogs.logId });
+
+      const logEntries: (typeof parkingLogEntries.$inferInsert)[] =
+        Object.entries(fee).map(([accountingMonth, amount]) => ({
+          logId: createdLog.logId,
+          accountingMonth,
+          amount,
+          paymentMethod: amount === 0 ? 'CASH' : paymentMethod,
+        }));
+
+      await tx.insert(parkingLogEntries).values(logEntries);
 
       return tx.query.parkingAssignments.findFirst({
         columns: {
@@ -379,10 +422,11 @@ export class AssignmentsService {
   }
 
   async pay(assignmentId: number, params: PayParams) {
-    const { months } = params;
+    const { months, paymentMethod, user } = params;
 
     const assignment = await this.db.query.parkingAssignments.findFirst({
       columns: {
+        assignmentId: true,
         paidUntilMonth: true,
       },
       where: {
@@ -415,14 +459,45 @@ export class AssignmentsService {
         .returning({
           assignmentId: parkingAssignments.assignmentId,
           paidUntilMonth: parkingAssignments.paidUntilMonth,
+          monthlyFee: parkingAssignments.monthlyFee,
         });
+
+      const [createdLog] = await tx
+        .insert(parkingLogs)
+        .values({
+          assignmentId,
+          action: 'PAY',
+          createdBy: user.userId,
+          reviewedBy: user.role === UserRole.ADMIN ? user.userId : undefined,
+          createdAt:
+            user.role === UserRole.ADMIN ? new Date().toISOString() : undefined,
+          reviewedAt:
+            user.role === UserRole.ADMIN ? new Date().toISOString() : undefined,
+        })
+        .returning({ logId: parkingLogs.logId });
+
+      const logEntries: (typeof parkingLogEntries.$inferInsert)[] = [];
+
+      for (let i = months - 1; i >= 0; i--) {
+        logEntries.push({
+          logId: createdLog.logId,
+          accountingMonth: addMonths(
+            startOfMonth(paidAssignment.paidUntilMonth),
+            -i,
+          ).toISOString(),
+          amount: paidAssignment.monthlyFee,
+          paymentMethod,
+        });
+      }
+
+      await tx.insert(parkingLogEntries).values(logEntries);
 
       return paidAssignment;
     });
   }
 
   async move(assignmentId: number, params: MoveParams) {
-    const { slotId } = params;
+    const { slotId, user } = params;
 
     await this.ensureAssignmentExists(assignmentId);
 
@@ -435,7 +510,7 @@ export class AssignmentsService {
       throw Unavailable('slot');
     }
 
-    const today = toStartOfDayUtc(new Date()).toISOString().slice(0, 10);
+    const today = toStartOfDayUtc(new Date()).toISOString();
 
     const todayEndedAssignmentSlot =
       await this.db.query.parkingAssignmentSlots.findFirst({
@@ -503,13 +578,39 @@ export class AssignmentsService {
           assignedDate: today,
         });
       }
+
+      await tx.insert(parkingLogs).values({
+        assignmentId,
+        action: 'MOVE',
+        createdBy: user.userId,
+        reviewedBy: user.role === UserRole.ADMIN ? user.userId : undefined,
+        createdAt:
+          user.role === UserRole.ADMIN ? new Date().toISOString() : undefined,
+        reviewedAt:
+          user.role === UserRole.ADMIN ? new Date().toISOString() : undefined,
+      });
     });
 
     return { assignmentId, slotId };
   }
 
-  async cancel(assignmentId: number) {
-    await this.ensureAssignmentExists(assignmentId);
+  async cancel(assignmentId: number, params: CancelParams) {
+    const { paymentMethod, user } = params;
+
+    const assignment = await this.db.query.parkingAssignments.findFirst({
+      columns: {
+        assignmentId: true,
+        paidUntilMonth: true,
+        monthlyFee: true,
+      },
+      where: {
+        assignmentId: { eq: assignmentId },
+      },
+    });
+
+    if (assignment == null) {
+      throw NotFound('assignment');
+    }
 
     const activeAssignmentSlot =
       await this.db.query.parkingAssignmentSlots.findFirst({
@@ -528,7 +629,13 @@ export class AssignmentsService {
       throw Unprocessable('assignment');
     }
 
-    const today = toStartOfDayUtc(new Date()).toISOString().slice(0, 10);
+    const today = toStartOfDayUtc(new Date()).toISOString();
+
+    const cancelFee = this.calculationsService.calculateCancelFee(
+      assignment.monthlyFee,
+      new Date(today),
+      new Date(assignment.paidUntilMonth),
+    );
 
     await this.db.transaction(async (tx) => {
       await tx
@@ -543,6 +650,30 @@ export class AssignmentsService {
             eq(parkingAssignmentSlots.isActive, true),
           ),
         );
+
+      const [createdLog] = await tx
+        .insert(parkingLogs)
+        .values({
+          assignmentId,
+          action: 'CANCEL',
+          createdBy: user.userId,
+          reviewedBy: user.role === UserRole.ADMIN ? user.userId : undefined,
+          createdAt:
+            user.role === UserRole.ADMIN ? new Date().toISOString() : undefined,
+          reviewedAt:
+            user.role === UserRole.ADMIN ? new Date().toISOString() : undefined,
+        })
+        .returning({ logId: parkingLogs.logId });
+
+      const logEntries: (typeof parkingLogEntries.$inferInsert)[] =
+        Object.entries(cancelFee).map(([accountingMonth, amount]) => ({
+          logId: createdLog.logId,
+          accountingMonth,
+          amount,
+          paymentMethod: amount === 0 ? 'CASH' : paymentMethod,
+        }));
+
+      await tx.insert(parkingLogEntries).values(logEntries);
     });
 
     return { assignmentId, endedDate: today, isActive: false };

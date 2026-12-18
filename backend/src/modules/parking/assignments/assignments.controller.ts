@@ -32,6 +32,7 @@ import {
   GetAssignmentsResponseDto,
 } from './dto/get-assignments-response.dto';
 import {
+  CancelAssignmentDto,
   MoveAssignmentDto,
   PayAssignmentDto,
   UpdateAssignmentDto,
@@ -43,6 +44,7 @@ import {
   UpdateAssignmentResponseDto,
 } from './dto/update-assignment-response.dto';
 import { SlotIdDto } from '../slots/dto/slot-id.dto';
+import { CurrentUser } from '../../auth/decorators';
 import { AuthGuard } from '../../auth/guards/auth.guard';
 import { TenantIdDto } from '../../tenants/dto/tenant-id.dto';
 
@@ -123,8 +125,12 @@ export class AssignmentsController {
   @Post()
   async createAssignment(
     @Body() body: CreateAssignmentDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<CreateAssignmentResponseDto> {
-    const createdAssignment = await this.assignmentsService.rent(body);
+    const createdAssignment = await this.assignmentsService.rent({
+      ...body,
+      user,
+    });
 
     return plainToInstance(CreateAssignmentResponseDto, createdAssignment);
   }
@@ -133,23 +139,26 @@ export class AssignmentsController {
   async updateAssignment(
     @Param() params: AssignmentIdDto,
     @Body() body: UpdateAssignmentDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<UpdateAssignmentResponseDto> {
-    const updatedAssignment = await this.assignmentsService.updateAssignment(
+    const updatedAssignment = await this.assignmentsService.edit(
       params.assignmentId,
       body,
+      { user },
     );
 
     return plainToInstance(UpdateAssignmentResponseDto, updatedAssignment);
   }
 
-  @Patch(':assignmentId/payment')
+  @Patch(':assignmentId/pay')
   async payAssignment(
     @Param() params: AssignmentIdDto,
     @Body() body: PayAssignmentDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<PayAssignmentResponseDto> {
     const paidAssignment = await this.assignmentsService.pay(
       params.assignmentId,
-      body,
+      { ...body, user },
     );
 
     return plainToInstance(PayAssignmentResponseDto, paidAssignment);
@@ -159,10 +168,11 @@ export class AssignmentsController {
   async moveAssignment(
     @Param() params: AssignmentIdDto,
     @Body() body: MoveAssignmentDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<MoveAssignmentResponseDto> {
     const movedAssignment = await this.assignmentsService.move(
       params.assignmentId,
-      body,
+      { ...body, user },
     );
 
     return plainToInstance(MoveAssignmentResponseDto, movedAssignment);
@@ -171,9 +181,12 @@ export class AssignmentsController {
   @Patch(':assignmentId/cancel')
   async cancelAssignment(
     @Param() params: AssignmentIdDto,
+    @Body() body: CancelAssignmentDto,
+    @CurrentUser() user: AuthenticatedUser,
   ): Promise<CancelAssignmentResponseDto> {
     const canceledAssignment = await this.assignmentsService.cancel(
       params.assignmentId,
+      { ...body, user },
     );
 
     return plainToInstance(CancelAssignmentResponseDto, canceledAssignment);

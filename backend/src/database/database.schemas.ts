@@ -26,6 +26,7 @@ export const assignmentAction = pgEnum('assignment_action', [
   'PAY',
   'MOVE',
   'SWAP',
+  'EDIT',
   'CANCEL',
 ]);
 
@@ -191,7 +192,7 @@ export const parkingLogEntries = pgTable(
         onUpdate: 'cascade',
       }),
     accountingMonth: date('accounting_month').notNull(),
-    amount: numeric({ precision: 8, scale: 2 }).notNull(),
+    amount: numeric({ precision: 8, scale: 2, mode: 'number' }).notNull(),
     paymentMethod: paymentMethod('payment_method').notNull(),
   },
   (table) => [
@@ -226,8 +227,13 @@ export const parkingLogRevisions = pgTable(
     amountBefore: numeric('amount_before', {
       precision: 8,
       scale: 2,
+      mode: 'number',
     }).notNull(),
-    amountAfter: numeric('amount_after', { precision: 8, scale: 2 }).notNull(),
+    amountAfter: numeric('amount_after', {
+      precision: 8,
+      scale: 2,
+      mode: 'number',
+    }).notNull(),
     revisedBy: uuid('revised_by')
       .notNull()
       .references(() => users.userId, {
