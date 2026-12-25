@@ -240,7 +240,7 @@ export class VehiclesService {
         .update(vehicles)
         .set(vehicle)
         .where(eq(vehicles.vehicleId, vehicleId))
-        .returning({});
+        .returning({ vehicleId: vehicles.vehicleId });
 
       if (updatedVehicle == null) {
         throw NotFound('vehicle');
@@ -278,7 +278,7 @@ export class VehiclesService {
     const [deletedVehicle] = await this.db
       .delete(vehicles)
       .where(eq(vehicles.vehicleId, vehicleId))
-      .returning({});
+      .returning({ vehicleId: vehicles.vehicleId });
 
     if (deletedVehicle == null) {
       throw NotFound('vehicle');

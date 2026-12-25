@@ -196,7 +196,7 @@ export class TenantsService {
     const [deletedTenant] = await this.db
       .delete(tenants)
       .where(eq(tenants.tenantId, tenantId))
-      .returning({});
+      .returning({ tenantId: tenants.tenantId });
 
     if (deletedTenant == null) {
       throw NotFound('tenant');
