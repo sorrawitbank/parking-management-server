@@ -1,8 +1,10 @@
 import { PartialType, PickType } from '@nestjs/mapped-types';
+import { Type } from 'class-transformer';
 import {
   IsEnum,
   IsInt,
   IsNotEmpty,
+  IsNumber,
   IsOptional,
   Max,
   Min,
@@ -23,6 +25,7 @@ export class PayAssignmentDto {
   @Min(1, { message: ErrorType.BELOW_MINIMUM })
   @IsInt({ message: ErrorType.INVALID_TYPE })
   @IsOptional()
+  @Type(() => Number)
   readonly months: number = 1;
 
   @IsEnum(PaymentMethod, { message: ErrorType.INVALID_FORMAT })
@@ -35,6 +38,12 @@ export class PayAssignmentDto {
 export class MoveAssignmentDto extends SlotIdDto {}
 
 export class CancelAssignmentDto {
+  @Min(0, { message: ErrorType.BELOW_MINIMUM })
+  @IsNumber({ maxDecimalPlaces: 2 }, { message: ErrorType.INVALID_TYPE })
+  @IsNotEmpty({ message: ErrorType.REQUIRED })
+  @Type(() => Number)
+  readonly actuallyPay: number;
+
   @IsEnum(PaymentMethod, { message: ErrorType.INVALID_FORMAT })
   @IsNotEmpty({ message: ErrorType.REQUIRED })
   @ToCase('Upper')

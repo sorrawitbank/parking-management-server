@@ -284,7 +284,7 @@ export class AssignmentsService {
         .update(parkingAssignments)
         .set(assignment)
         .where(eq(parkingAssignments.assignmentId, assignmentId))
-        .returning({});
+        .returning({ assignmentId: parkingAssignments.assignmentId });
 
       if (updatedAssignment == null) {
         throw NotFound('assignment');
@@ -324,8 +324,15 @@ export class AssignmentsService {
   }
 
   async rent(params: RentParams) {
-    const { tenantId, slotId, monthlyFee, assignedDate, paymentMethod, user } =
-      params;
+    const {
+      tenantId,
+      slotId,
+      monthlyFee,
+      assignedDate,
+      actuallyPay,
+      paymentMethod,
+      user,
+    } = params;
 
     await this.validateAssignmentForeignKeyFields({ tenantId });
 
@@ -361,7 +368,11 @@ export class AssignmentsService {
     const paidUntilMonth =
       this.calculationsService.calculatePaidUntilMonth(assignedDate);
 
-    const fee = this.calculationsService.calculateFee(monthlyFee, assignedDate);
+    const fee = this.calculationsService.calculateFee(
+      monthlyFee,
+      assignedDate,
+      { actuallyPay },
+    );
 
     const createdAssignment = await this.db.transaction(async (tx) => {
       const [createdAssignment] = await tx
@@ -394,7 +405,7 @@ export class AssignmentsService {
           logId: createdLog.logId,
           accountingMonth,
           amount,
-          paymentMethod: amount === 0 ? 'CASH' : paymentMethod,
+          paymentMethod: amount === 0 ? null : paymentMethod,
         }));
 
       await tx.insert(parkingLogEntries).values(logEntries);
@@ -438,13 +449,15 @@ export class AssignmentsService {
       throw NotFound('assignment');
     }
 
-    const newPaidUntilMonth = endOfMonth(
-      addMonths(assignment.paidUntilMonth, months),
+    const newPaidUntilMonth = toStartOfDayUtc(
+      endOfMonth(addMonths(assignment.paidUntilMonth, months)),
     );
 
     if (
       newPaidUntilMonth >
-      endOfMonth(addMonths(new Date(), PAY_CONFIG.MAX_PREPAID_MONTHS))
+      toStartOfDayUtc(
+        endOfMonth(addMonths(new Date(), PAY_CONFIG.MAX_PREPAID_MONTHS)),
+      )
     ) {
       throw Unprocessable('months');
     }
@@ -595,7 +608,7 @@ export class AssignmentsService {
   }
 
   async cancel(assignmentId: number, params: CancelParams) {
-    const { paymentMethod, user } = params;
+    const { actuallyPay, paymentMethod, user } = params;
 
     const assignment = await this.db.query.parkingAssignments.findFirst({
       columns: {
@@ -631,10 +644,11 @@ export class AssignmentsService {
 
     const today = toStartOfDayUtc(new Date()).toISOString();
 
-    const cancelFee = this.calculationsService.calculateCancelFee(
+    const cancelFee = await this.calculationsService.calculateCancelFee(
       assignment.monthlyFee,
       new Date(today),
       new Date(assignment.paidUntilMonth),
+      { assignmentId, actuallyPay },
     );
 
     await this.db.transaction(async (tx) => {
@@ -670,7 +684,7 @@ export class AssignmentsService {
           logId: createdLog.logId,
           accountingMonth,
           amount,
-          paymentMethod: amount === 0 ? 'CASH' : paymentMethod,
+          paymentMethod: amount === 0 ? null : paymentMethod,
         }));
 
       await tx.insert(parkingLogEntries).values(logEntries);

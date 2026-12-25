@@ -23,6 +23,7 @@ export class CreateAssignmentDto extends IntersectionType(
   @Min(0, { message: ErrorType.BELOW_MINIMUM })
   @IsNumber({ maxDecimalPlaces: 2 }, { message: ErrorType.INVALID_TYPE })
   @IsNotEmpty({ message: ErrorType.REQUIRED })
+  @Type(() => Number)
   readonly monthlyFee: number;
 
   @MaxDate(() => toStartOfDayUtc(addDays(new Date(), 14)), {
@@ -35,6 +36,12 @@ export class CreateAssignmentDto extends IntersectionType(
   @IsNotEmpty({ message: ErrorType.REQUIRED })
   @Type(() => Date)
   readonly assignedDate: Date;
+
+  @Min(0, { message: ErrorType.BELOW_MINIMUM })
+  @IsNumber({ maxDecimalPlaces: 2 }, { message: ErrorType.INVALID_TYPE })
+  @IsNotEmpty({ message: ErrorType.REQUIRED })
+  @Type(() => Number)
+  readonly actuallyPay: number;
 
   @IsEnum(PaymentMethod, { message: ErrorType.INVALID_FORMAT })
   @IsNotEmpty({ message: ErrorType.REQUIRED })

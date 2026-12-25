@@ -9,6 +9,7 @@ interface RentParams extends RentForeignKeyFields {
   monthlyFee: number;
   assignedDate: Date;
   paymentMethod: import('../../../../common/enums/payment-method.enum').PaymentMethod;
+  actuallyPay: number;
   user: AuthenticatedUser;
 }
 
@@ -25,5 +26,6 @@ interface MoveParams {
 
 interface CancelParams {
   paymentMethod: import('../../../../common/enums/payment-method.enum').PaymentMethod;
+  actuallyPay: number;
   user: AuthenticatedUser;
 }
