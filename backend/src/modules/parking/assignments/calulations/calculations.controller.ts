@@ -14,10 +14,12 @@ export class CalculationsController {
   async getRentData(
     @Query() query: GetRentDataQueryDto,
   ): Promise<GetRentDataResponseDto> {
-    const { assignedDate, monthlyFee } = query;
+    const { assignedDate, monthlyFee, actuallyPay } = query;
 
     const data = {
-      fee: this.calculationsService.calculateFee(monthlyFee, assignedDate),
+      fee: this.calculationsService.calculateFee(monthlyFee, assignedDate, {
+        actuallyPay,
+      }),
       paidUntilMonth:
         this.calculationsService.calculatePaidUntilMonth(assignedDate),
     };
@@ -29,13 +31,15 @@ export class CalculationsController {
   async getCancelData(
     @Query() query: GetCancelDataQueryDto,
   ): Promise<GetCancelDataResponseDto> {
-    const { endedDate, paidUntilMonth, monthlyFee } = query;
+    const { endedDate, paidUntilMonth, monthlyFee, actuallyPay, assignmentId } =
+      query;
 
     const data = {
-      cancelFee: this.calculationsService.calculateCancelFee(
+      cancelFee: await this.calculationsService.calculateCancelFee(
         monthlyFee,
         endedDate,
         paidUntilMonth,
+        { actuallyPay, assignmentId },
       ),
     };
 
