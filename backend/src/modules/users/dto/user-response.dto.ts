@@ -24,5 +24,5 @@ export class UserResponseDto {
   role: UserRole;
 
   @Expose()
-  isActive: boolean;
+  canActive: boolean;
 }

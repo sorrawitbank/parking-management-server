@@ -21,8 +21,8 @@ export class AuthService {
 
       const user = await this.usersService.getUserById(authData.user.id);
 
-      if (!user.isActive) {
-        this.authLogger.warn(`User is not active for email: ${email}`);
+      if (!user.canActive) {
+        this.authLogger.warn(`User cannot active for email: ${email}`);
 
         if (authData.session) {
           await this.supabaseAuthService.signOut(authData.session.access_token);
@@ -88,8 +88,8 @@ export class AuthService {
     try {
       const user = await this.usersService.getUserByEmail(email);
 
-      if (!user.isActive) {
-        this.authLogger.warn(`User is not active for email: ${email}`);
+      if (!user.canActive) {
+        this.authLogger.warn(`User cannot active for email: ${email}`);
 
         throw Unauthorized('NOT_AUTHORIZED', 'email');
       }

@@ -453,7 +453,7 @@ export const users = pgTable(
     lastName: varchar('last_name', { length: 100 }).notNull(),
     nickName: varchar('nick_name', { length: 100 }).notNull(),
     role: userRole().default('STAFF').notNull(),
-    isActive: boolean('is_active').default(true).notNull(),
+    canActive: boolean('can_active').default(true).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
       .default(sql`CURRENT_TIMESTAMP`)
       .notNull(),

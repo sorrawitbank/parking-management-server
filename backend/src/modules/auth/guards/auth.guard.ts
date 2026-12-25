@@ -46,8 +46,8 @@ export class AuthGuard implements CanActivate {
 
       const user = await this.usersService.getUserById(authUser.id);
 
-      if (!user.isActive) {
-        this.authLogger.warn(`User is not active for email: ${user.email}`);
+      if (!user.canActive) {
+        this.authLogger.warn(`User cannot active for email: ${user.email}`);
 
         throw Unauthorized('NOT_AUTHORIZED', 'email');
       }

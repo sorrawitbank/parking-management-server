@@ -6,7 +6,7 @@ CREATE TABLE IF NOT EXISTS users (
     last_name VARCHAR(100) NOT NULL,
     nick_name VARCHAR(100) NOT NULL,
     role user_role NOT NULL DEFAULT 'STAFF',
-    is_active BOOLEAN NOT NULL DEFAULT TRUE,
+    can_active BOOLEAN NOT NULL DEFAULT TRUE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT users_pk PRIMARY KEY (user_id),
@@ -20,9 +20,9 @@ CREATE TABLE IF NOT EXISTS users (
     CONSTRAINT users_first_name_ck CHECK (LENGTH(TRIM(first_name)) >= 2),
     CONSTRAINT users_last_name_ck CHECK (LENGTH(TRIM(last_name)) >= 2),
     CONSTRAINT users_nick_name_ck CHECK (LENGTH(TRIM(nick_name)) >= 2),
-    CONSTRAINT users_role_is_active_ck CHECK (
+    CONSTRAINT users_role_can_active_ck CHECK (
         role <> 'ADMIN'
-        OR is_active
+        OR can_active
     )
 );
 
