@@ -193,7 +193,7 @@ export const parkingLogEntries = pgTable(
       }),
     accountingMonth: date('accounting_month').notNull(),
     amount: numeric({ precision: 8, scale: 2, mode: 'number' }).notNull(),
-    paymentMethod: paymentMethod('payment_method').notNull(),
+    paymentMethod: paymentMethod('payment_method'),
   },
   (table) => [
     unique('parking_log_entries_log_month_uq').on(
@@ -206,7 +206,7 @@ export const parkingLogEntries = pgTable(
     ),
     check(
       'parking_log_entries_amount_payment_ck',
-      sql`((amount <> (0)::numeric) OR ((amount = (0)::numeric) AND (payment_method = 'CASH'::payment_method)))`,
+      sql`(((amount <> (0)::numeric) AND (payment_method IS NOT NULL)) OR ((amount = (0)::numeric) AND (payment_method IS NULL)))`,
     ),
   ],
 );

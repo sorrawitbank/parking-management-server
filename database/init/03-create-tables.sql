@@ -302,7 +302,7 @@ CREATE TABLE IF NOT EXISTS parking_log_entries (
     log_id INTEGER NOT NULL,
     accounting_month DATE NOT NULL,
     amount NUMERIC(8, 2) NOT NULL,
-    payment_method payment_method NOT NULL,
+    payment_method payment_method,
     CONSTRAINT parking_log_entries_pk PRIMARY KEY (log_entry_id),
     CONSTRAINT parking_log_entries_log_month_uq UNIQUE (log_id, accounting_month),
     CONSTRAINT parking_log_entries_parking_logs_fk
@@ -312,10 +312,13 @@ CREATE TABLE IF NOT EXISTS parking_log_entries (
         DATE_TRUNC('month', accounting_month) = accounting_month
     ),
     CONSTRAINT parking_log_entries_amount_payment_ck CHECK (
-        amount <> 0
+        (
+            amount <> 0
+            AND payment_method IS NOT NULL
+        )
         OR (
             amount = 0
-            AND payment_method = 'CASH'
+            AND payment_method IS NULL
         )
     )
 );

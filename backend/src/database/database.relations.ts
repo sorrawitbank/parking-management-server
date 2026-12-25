@@ -73,6 +73,10 @@ export const relations = defineRelations(schemas, (r) => ({
       to: r.parkingLogs.logId,
       optional: false,
     }),
+    assignment: r.one.parkingAssignments({
+      from: r.parkingLogEntries.logId.through(r.parkingLogs.logId),
+      to: r.parkingAssignments.assignmentId.through(r.parkingLogs.assignmentId),
+    }),
   },
   parkingLogRevisions: {
     entry: r.one.parkingLogEntries({
