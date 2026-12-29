@@ -22,7 +22,7 @@ function ParseBoolean(
   },
 ) {
   return Transform(({ value }) => {
-    if (!value) {
+    if (value == null) {
       return undefined;
     }
 
