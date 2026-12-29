@@ -6,4 +6,10 @@ export class AuditResponseDto {
 
   @Expose()
   updatedAt: string;
+
+  @Expose()
+  reviewedAt: string | null;
+
+  @Expose()
+  revisedAt: string;
 }

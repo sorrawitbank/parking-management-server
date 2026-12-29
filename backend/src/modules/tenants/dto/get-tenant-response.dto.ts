@@ -1,4 +1,4 @@
-import { IntersectionType, OmitType } from '@nestjs/mapped-types';
+import { IntersectionType, OmitType, PickType } from '@nestjs/mapped-types';
 import { Expose, Type } from 'class-transformer';
 import { TenantResponseDto } from './tenant-response.dto';
 import { AuditResponseDto } from '../../../common/dto/audit-response.dto';
@@ -11,7 +11,7 @@ class VehicleInTenantDto extends OmitType(VehicleResponseDto, [
 
 export class GetTenantResponseDto extends IntersectionType(
   TenantResponseDto,
-  AuditResponseDto,
+  PickType(AuditResponseDto, ['createdAt', 'updatedAt'] as const),
 ) {
   @Expose()
   @Type(() => VehicleInTenantDto)
