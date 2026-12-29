@@ -37,7 +37,7 @@ export class TypesService {
     const cachedVehicleTypes =
       await this.cacheService.get<typeof vehicleTypes>(cacheKey);
 
-    if (cachedVehicleTypes) {
+    if (cachedVehicleTypes != null) {
       if (!this.environmentService.isProd) {
         this.cacheLogger.log('Return vehicle types from cache');
       }

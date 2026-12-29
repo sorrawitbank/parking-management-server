@@ -703,7 +703,9 @@ export class AssignmentsService {
     }
 
     const results = await Promise.allSettled([
-      tenantId ? this.tenantsService.ensureTenantExists(tenantId) : undefined,
+      tenantId != null
+        ? this.tenantsService.ensureTenantExists(tenantId)
+        : undefined,
     ]);
 
     const fields: string[] = [];
@@ -741,8 +743,12 @@ export class AssignmentsService {
     }
 
     const results = await Promise.allSettled([
-      assignmentId ? this.ensureAssignmentExists(assignmentId) : undefined,
-      slotId ? this.slotsService.ensureParkingSlotExists(slotId) : undefined,
+      assignmentId != null
+        ? this.ensureAssignmentExists(assignmentId)
+        : undefined,
+      slotId != null
+        ? this.slotsService.ensureParkingSlotExists(slotId)
+        : undefined,
     ]);
 
     const fields: string[] = [];

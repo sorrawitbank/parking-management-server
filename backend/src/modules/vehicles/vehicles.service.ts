@@ -35,7 +35,7 @@ export class VehiclesService {
     const rawWhereClause: FindManyWhere<'vehicles'>['RAW'] = Object.values(
       conditions,
     ).some((value) => value !== undefined)
-      ? (table, { and, ilike, inArray, isNull, or }) => {
+      ? (table, { and, ilike, inArray, isNotNull, isNull, or }) => {
           const {
             provinceIds,
             vehicleTypeIds,
@@ -49,14 +49,20 @@ export class VehiclesService {
             vehicleTypeIds
               ? inArray(table.vehicleTypeId, vehicleTypeIds)
               : undefined,
-            vehicleBrandIds || includeNullBrand
-              ? or(
-                  vehicleBrandIds
-                    ? inArray(table.vehicleBrandId, vehicleBrandIds)
-                    : undefined,
-                  includeNullBrand ? isNull(table.vehicleBrandId) : undefined,
-                )
-              : undefined,
+            includeNullBrand === undefined
+              ? vehicleBrandIds
+                ? inArray(table.vehicleBrandId, vehicleBrandIds)
+                : undefined
+              : includeNullBrand
+                ? or(
+                    vehicleBrandIds
+                      ? inArray(table.vehicleBrandId, vehicleBrandIds)
+                      : undefined,
+                    isNull(table.vehicleBrandId),
+                  )
+                : vehicleBrandIds
+                  ? inArray(table.vehicleBrandId, vehicleBrandIds)
+                  : isNotNull(table.vehicleBrandId),
             keyword
               ? or(
                   ilike(
@@ -113,7 +119,7 @@ export class VehiclesService {
 
     const cachedVehicle = await this.cacheService.get<typeof vehicle>(cacheKey);
 
-    if (cachedVehicle) {
+    if (cachedVehicle != null) {
       if (!this.environmentService.isProd) {
         this.cacheLogger.log(`Return vehicle id ${vehicleId} from cache`);
       }
@@ -304,14 +310,16 @@ export class VehiclesService {
     }
 
     const results = await Promise.allSettled([
-      tenantId ? this.tenantsService.ensureTenantExists(tenantId) : undefined,
-      provinceId
+      tenantId != null
+        ? this.tenantsService.ensureTenantExists(tenantId)
+        : undefined,
+      provinceId != null
         ? this.provincesService.ensureProvinceExists(provinceId)
         : undefined,
-      vehicleTypeId
+      vehicleTypeId != null
         ? this.typesService.ensureVehicleTypeExists(vehicleTypeId)
         : undefined,
-      vehicleBrandId
+      vehicleBrandId != null
         ? this.brandsService.ensureVehicleBrandExists(vehicleBrandId)
         : undefined,
     ]);

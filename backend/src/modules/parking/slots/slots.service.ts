@@ -37,7 +37,7 @@ export class SlotsService {
     const cachedParkingSlots =
       await this.cacheService.get<typeof parkingSlots>(cacheKey);
 
-    if (cachedParkingSlots) {
+    if (cachedParkingSlots != null) {
       if (!this.environmentService.isProd) {
         this.cacheLogger.log('Return parking slots from cache');
       }

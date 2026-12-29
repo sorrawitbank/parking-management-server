@@ -21,7 +21,7 @@ export class StatusesService {
     const cachedParkingAssignmentStatuses =
       await this.cacheService.get<typeof parkingAssignmentStatuses>(cacheKey);
 
-    if (cachedParkingAssignmentStatuses) {
+    if (cachedParkingAssignmentStatuses != null) {
       if (!this.environmentService.isProd) {
         this.cacheLogger.log('Return parking assignment statuses from cache');
       }

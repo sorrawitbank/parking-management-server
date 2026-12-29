@@ -94,7 +94,7 @@ export class TenantsService {
 
     const cachedTenant = await this.cacheService.get<typeof tenant>(cacheKey);
 
-    if (cachedTenant) {
+    if (cachedTenant != null) {
       if (!this.environmentService.isProd) {
         this.cacheLogger.log(`Return tenant id ${tenantId} from cache`);
       }

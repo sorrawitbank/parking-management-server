@@ -37,7 +37,7 @@ export class ProvincesService {
     const cachedProvinces =
       await this.cacheService.get<typeof provinces>(cacheKey);
 
-    if (cachedProvinces) {
+    if (cachedProvinces != null) {
       if (!this.environmentService.isProd) {
         this.cacheLogger.log('Returning provinces from cache');
       }
