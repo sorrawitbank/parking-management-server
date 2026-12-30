@@ -5,22 +5,38 @@ import {
   ValidationPipe,
 } from '@nestjs/common';
 import { NestFactory, Reflector } from '@nestjs/core';
+import { ValidationError } from 'class-validator';
 import { AppModule } from './app.module';
 import { toScreamingSnake } from './common/utils';
+
+function collectValidationErrors(
+  errors: ValidationError[],
+): { property: string; constraints: string[] }[] {
+  return errors.flatMap((error) => {
+    const constraints = Object.values(error.constraints ?? {});
+    const current =
+      constraints.length > 0 && !/^\d+$/.test(error.property)
+        ? [{ property: error.property, constraints }]
+        : [];
+
+    return [...current, ...collectValidationErrors(error.children ?? [])];
+  });
+}
 
 function registerGlobals(app: INestApplication) {
   app.useGlobalPipes(
     new ValidationPipe({
       exceptionFactory: (errors) => {
-        const messages = errors.flatMap((error) =>
-          Object.values(error.constraints ?? {}).map(
-            (constraint) => `${toScreamingSnake(error.property)}_${constraint}`,
+        const collected = collectValidationErrors(errors);
+        const messages = collected.flatMap(({ property, constraints }) =>
+          constraints.map(
+            (constraint) => `${toScreamingSnake(property)}_${constraint}`,
           ),
         );
-        const fields = errors.reduce(
+        const fields = collected.reduce(
           (prev, curr) => ({
             ...prev,
-            [curr.property]: Object.values(curr.constraints ?? {})[0],
+            [curr.property]: curr.constraints[0],
           }),
           {},
         );
