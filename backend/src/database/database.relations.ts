@@ -53,6 +53,13 @@ export const relations = defineRelations(schemas, (r) => ({
       to: r.parkingAssignments.assignmentId,
       optional: false,
     }),
+    tenant: r.one.tenants({
+      from: r.parkingLogs.assignmentId.through(
+        r.parkingAssignments.assignmentId,
+      ),
+      to: r.tenants.tenantId.through(r.parkingAssignments.tenantId),
+      optional: false,
+    }),
     userCreate: r.one.users({
       from: r.parkingLogs.createdBy,
       to: r.users.userId,
@@ -76,6 +83,7 @@ export const relations = defineRelations(schemas, (r) => ({
     assignment: r.one.parkingAssignments({
       from: r.parkingLogEntries.logId.through(r.parkingLogs.logId),
       to: r.parkingAssignments.assignmentId.through(r.parkingLogs.assignmentId),
+      optional: false,
     }),
   },
   parkingLogRevisions: {

@@ -11,6 +11,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { AssignmentsModule as ParkingAssignmentsModule } from './modules/parking/assignments/assignments.module';
 import { CalculationsModule as ParkingAssignmentCalculationsModule } from './modules/parking/assignments/calulations/calculations.module';
 import { StatusesModule as ParkingAssignmentStatusesModule } from './modules/parking/assignments/statuses/statuses.module';
+import { LogsModule as ParkingLogsModule } from './modules/parking/logs/logs.module';
 import { SlotsModule as ParkingSlotsModule } from './modules/parking/slots/slots.module';
 import { StatusesModule as ParkingSlotStatusesModule } from './modules/parking/slots/statuses/statuses.module';
 import { ProvincesModule } from './modules/provinces/provinces.module';
@@ -31,6 +32,7 @@ import { RequestLoggerMiddleware } from './request-logger.middleware';
     ParkingAssignmentCalculationsModule,
     ParkingAssignmentStatusesModule,
     ParkingAssignmentsModule,
+    ParkingLogsModule,
     ParkingSlotStatusesModule,
     ParkingSlotsModule,
     ProvincesModule,
@@ -61,6 +63,10 @@ import { RequestLoggerMiddleware } from './request-logger.middleware';
                 module: ParkingAssignmentStatusesModule,
               },
             ],
+          },
+          {
+            path: 'logs',
+            module: ParkingLogsModule,
           },
           {
             path: 'slots',

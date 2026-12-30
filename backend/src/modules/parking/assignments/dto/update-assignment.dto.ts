@@ -38,7 +38,6 @@ export class PayAssignmentDto {
 export class MoveAssignmentDto extends SlotIdDto {}
 
 export class CancelAssignmentDto {
-  @Min(0, { message: ErrorType.BELOW_MINIMUM })
   @IsNumber({ maxDecimalPlaces: 2 }, { message: ErrorType.INVALID_TYPE })
   @IsNotEmpty({ message: ErrorType.REQUIRED })
   @Type(() => Number)

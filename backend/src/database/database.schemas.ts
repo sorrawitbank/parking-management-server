@@ -192,7 +192,11 @@ export const parkingLogEntries = pgTable(
         onUpdate: 'cascade',
       }),
     accountingMonth: date('accounting_month').notNull(),
-    amount: numeric({ precision: 8, scale: 2, mode: 'number' }).notNull(),
+    amount: numeric('amount', {
+      precision: 8,
+      scale: 2,
+      mode: 'number',
+    }).notNull(),
     paymentMethod: paymentMethod('payment_method'),
   },
   (table) => [

@@ -5,6 +5,9 @@ export const CACHE_KEYS = {
         ALL: 'parking_assignments_statuses:all',
       },
     },
+    LOGS: {
+      BY_ID: (logId: number) => `logs:${logId}`,
+    },
     SLOTS: {
       ALL: 'parking_slots:all',
       STATUSES: {
